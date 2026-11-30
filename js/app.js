@@ -1,7 +1,8 @@
 import * as THREE from "three";
-import { CAMPAIGN, CHAPTERS, STORIES } from "./stories.js?v=20261130b";
-import { avatarSVG, avatarImage, AVATAR_OPTIONS } from "./avatar.js?v=20261130b";
-import { drawStoryCard, CARD_BASE_W, CARD_BASE_H } from "./card.js?v=20261130b";
+import { CAMPAIGN, CHAPTERS, STORIES as BUILTIN_STORIES } from "./stories.js?v=20261201a";
+import { backendOn, fetchApproved, submitStory, updateMyStory, deleteMyStory, newEditKey } from "./backend.js?v=20261201a";
+import { avatarSVG, avatarImage, AVATAR_OPTIONS } from "./avatar.js?v=20261201a";
+import { drawStoryCard, CARD_BASE_W, CARD_BASE_H } from "./card.js?v=20261201a";
 
 /* =====================================================================
    #MadeRealHere — browser AR experience
@@ -25,13 +26,32 @@ const store = {
   set(k, v) { try { localStorage.setItem("mrh." + k, JSON.stringify(v)); } catch {} },
 };
 
+/* ---------------- the stories on the map ----------------
+   With the backend connected, the map shows every approved story (the campaign's and visitors').
+   Without it, or if it can't be reached, the built-in list in stories.js is used. */
+const chapterRank = (id) => { const i = CHAPTERS.findIndex((c) => c.id === id); return i === -1 ? CHAPTERS.length - 1 : i; };
+const byPath = (a, b) => chapterRank(a.chapter) - chapterRank(b.chapter) || (a.sort || 0) - (b.sort || 0)
+  || String(a.created_at || "").localeCompare(String(b.created_at || ""));
+const localMine = store.get("mine", []);
+const remote = await fetchApproved();
+for (const m of localMine) {
+  // once the team approves (and perhaps tidies) your story, show their version
+  const r = remote && remote.find((x) => x.id === m.id);
+  if (r) Object.assign(m, { name: r.name, role: r.role, quote: r.quote, chapter: r.chapter, look: r.look, status: "approved", synced: true });
+}
+if (remote) store.set("mine", localMine);
+const mineIds = new Set(localMine.map((m) => m.id));
+const STORIES = (remote && remote.length ? remote : BUILTIN_STORIES).filter((x) => !mineIds.has(x.id)).sort(byPath);
+const esc = (t) => String(t).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+
 const state = {
   mode: null,             // "ar" | "virtual"
   gyro: false,
   started: false,
   chapterIndex: -1,       // highest chapter revealed
   seen: new Set(store.get("collected", []).filter((id) => STORIES.some((s) => s.id === id))),
-  mine: store.get("mine", []),   // stories the visitor made
+  mine: localMine,        // stories the visitor made (also sent to the team for approval)
+  keys: store.get("keys", {}),   // story id -> secret key that lets this device change its submission
   avatars: {},            // id -> Image
   logo: null,
   finaleShown: false,
@@ -159,6 +179,7 @@ const cards = []; // { story, mine, chapterIdx, mesh, glow, node, canvas, ctx, t
 
 const allStories = () => [...STORIES, ...state.mine];
 
+let cardOrder = 0;
 function makeCard(story, mine) {
   const c = document.createElement("canvas");
   c.width = CARD_BASE_W * TEX_SCALE; c.height = CARD_BASE_H * TEX_SCALE;
@@ -178,7 +199,7 @@ function makeCard(story, mine) {
   node.renderOrder = 2;
   world.add(glow, node, mesh);
   const card = {
-    story, mine, chapterIdx: mine ? CHAPTERS.length : CHAPTERS.findIndex((ch) => ch.id === story.chapter),
+    story, mine, chapterIdx: chapterRank(story.chapter), order: cardOrder++,
     mesh, glow, node, canvas: c, ctx: c.getContext("2d"), tex,
     baseY: 0, phase: Math.random() * 6, reveal: 0, revealing: false, yaw: 0, index: 0,
   };
@@ -206,6 +227,9 @@ async function loadAvatar(story) {
 
 /* Lay every card out along a path that winds around the viewer (clockwise). */
 function layout() {
+  // every card sits in its chapter; within a chapter, the campaign's stories come first, then yours
+  cards.forEach((c) => (c.chapterIdx = chapterRank(c.story.chapter)));
+  cards.sort((a, b) => a.chapterIdx - b.chapterIdx || a.mine - b.mine || a.order - b.order);
   const n = cards.length;
   const step = Math.min(34, 328 / Math.max(1, n - 1)); // keep a clear gap between the last and first card
   cards.forEach((c, i) => {
@@ -258,7 +282,7 @@ function buildPath() {
 const tForCard = (i) => (cards.length < 2 ? 0 : (i * 2) / ((cards.length - 1) * 2));
 function updatePathTarget() {
   let last = 0;
-  cards.forEach((c, i) => { if (c.mesh.visible) last = i; });
+  cards.forEach((c, i) => { if (c.mesh.visible && !c.mine) last = i; }); // your own card doesn't light the path ahead
   path.target = tForCard(last);
 }
 
@@ -604,18 +628,19 @@ $("#start-virtual")?.addEventListener("click", async () => { await startOrientat
 /* ---------------- landing: the crowd of storytellers ---------------- */
 const crowdEl = $("#crowd"), youEl = $("#crowd-you");
 const crowd = { people: [], speaking: -1, timer: null, lines: [] };
+const CROWD = [...STORIES.filter((x) => x.source !== "visitor"), ...STORIES.filter((x) => x.source === "visitor")].slice(0, 12);
 function faceHTML(look) { return `<span class="crowd-face">${avatarSVG(look)}</span>`; }
 
 function buildCrowd() {
   if (!crowdEl) return;
-  const n = STORIES.length;
+  const n = CROWD.length;
   const svg = crowdEl.querySelector(".crowd-lines");
   const pts = [];
-  STORIES.forEach((s, i) => {
+  CROWD.forEach((s, i) => {
     // around an ellipse, alternating near and far, so it reads as a loose constellation
     const a = (-90 + (i + 0.5) * (360 / n) + ((i * 37) % 11) - 5) * DEG;
     const r = i % 2 ? 0.74 : 1;
-    const x = 50 + Math.cos(a) * 41 * r, y = 50 + Math.sin(a) * 40 * r;
+    const x = 50 + Math.cos(a) * 41 * r, y = 50 + Math.sin(a) * 37 * r;
     const size = [64, 54, 70, 58, 62, 52, 68, 56, 60, 66][i % 10];
     pts.push([x, y]);
     const b = document.createElement("button");
@@ -623,7 +648,7 @@ function buildCrowd() {
     b.className = "crowd-p";
     b.style.cssText = `left:${x}%;top:${y}%;--s:${size}px;--d:${(i * 0.37) % 2.4}s;--i:${i};background:linear-gradient(160deg, ${s.scene[0]}, ${s.scene[1]})`;
     b.setAttribute("aria-label", `${s.name}: ${s.quote.replace(/\*/g, "")}`);
-    b.innerHTML = faceHTML(s.look) + `<span class="crowd-name">${firstName(s.name)}</span>`;
+    b.innerHTML = faceHTML(s.look) + `<span class="crowd-name">${esc(firstName(s.name))}</span>`;
     b.addEventListener("click", () => speak(i, true));
     crowdEl.appendChild(b);
     crowd.people.push(b);
@@ -641,13 +666,13 @@ function speak(i, byTap = false) {
   if (crowdEl.classList.contains("joining")) return;
   crowd.people.forEach((b, k) => b.classList.toggle("speaking", k === i));
   crowd.speaking = i;
-  const s = STORIES[i];
+  const s = CROWD[i];
   const q = $("#crowd-quote");
   q.classList.remove("show");
   void q.offsetWidth;
   quoteBy(q, s);
   q.classList.add("show");
-  if (byTap) { clearInterval(crowd.timer); crowd.timer = setInterval(() => speak((crowd.speaking + 1) % STORIES.length), 3400); }
+  if (byTap) { clearInterval(crowd.timer); crowd.timer = setInterval(() => speak((crowd.speaking + 1) % CROWD.length), 3400); }
 }
 function quoteBy(el, s) {
   rich(el, s.quote);
@@ -711,7 +736,8 @@ async function joinCrowd(card) {
   quoteBy(q, s);
   q.classList.add("show");
   $("#join-title").textContent = CAMPAIGN.joined.title;
-  $("#join-sub").textContent = CAMPAIGN.joined.body.replace("{people}", STORIES.length).replace("{chapters}", CHAPTERS.length);
+  $("#join-sub").textContent = (backendOn && CAMPAIGN.joined.bodyPending ? CAMPAIGN.joined.bodyPending : CAMPAIGN.joined.body)
+    .replace("{people}", STORIES.length).replace("{chapters}", CHAPTERS.length).replace("{chapter}", pillarOf(s));
   await sleep(reduceMotion ? 200 : 1900);
   showEnter(true);
 }
@@ -733,6 +759,10 @@ function openStory(card) {
   $("#story-avatar").innerHTML = avatarSVG(s.look);
   $("#story-avatar").style.background = `linear-gradient(160deg, ${s.scene[0]}, ${s.scene[1]})`;
   $("#story-chapter").textContent = card.mine ? `Your story · ${pillarOf(s)}` : `Chapter ${ci + 1} · ${pillarOf(s)}`;
+  const st = $("#story-status");
+  st.hidden = !(card.mine && backendOn);
+  st.dataset.state = s.status === "approved" ? "approved" : "pending";
+  st.textContent = s.status === "approved" ? "On the shared map" : "Waiting for approval";
   $("#story-name").textContent = s.name;
   $("#story-role").textContent = s.role;
   rich($("#story-quote"), s.quote);
@@ -830,6 +860,8 @@ $("#story-delete")?.addEventListener("click", () => {
   btn.dataset.confirm = ""; btn.textContent = "Remove my story";
   state.mine = state.mine.filter((s) => s.id !== card.story.id);
   store.set("mine", state.mine);
+  const key = state.keys[card.story.id];
+  if (key) deleteMyStory(card.story.id, key).then(() => { delete state.keys[card.story.id]; store.set("keys", state.keys); }).catch(() => {});
   world.remove(card.mesh, card.glow, card.node);
   cards.splice(cards.indexOf(card), 1);
   layout();
@@ -926,6 +958,33 @@ function openChapters() {
 }
 $("#btn-chapters")?.addEventListener("click", openChapters);
 $("#intro-chapters")?.addEventListener("click", openChapters);
+
+/* ---------------- send your stories to the team (retried on the next visit if offline) ---------------- */
+let syncing = false;
+async function syncMine() {
+  if (!backendOn || syncing) return;
+  syncing = true;
+  try {
+    for (const m of state.mine) {
+      if (m.synced) continue;
+      try {
+        if (state.keys[m.id]) await updateMyStory(m, state.keys[m.id]);
+        else {
+          const key = newEditKey();
+          state.keys[m.id] = key;
+          store.set("keys", state.keys);
+          await submitStory(m, key);
+        }
+        m.synced = true;
+        store.set("mine", state.mine);
+      } catch (e) {
+        // a 409 means it already arrived on an earlier try
+        if (e.status === 409) { m.synced = true; store.set("mine", state.mine); }
+      }
+    }
+  } finally { syncing = false; }
+}
+syncMine();
 
 /* ---------------- add your own story ---------------- */
 const freshDraft = () => ({
@@ -1126,23 +1185,30 @@ $("#create-place")?.addEventListener("click", () => {
     const i = state.mine.findIndex((m) => m.id === editingId);
     const card = cards.find((c) => c.mine && c.story.id === editingId);
     if (i !== -1 && card) {
+      s.status = "pending";
+      s.synced = false;
       state.mine[i] = s;
       store.set("mine", state.mine);
       card.story = s;
       delete state.avatars[s.id];
+      layout();
       drawCard(card);
       loadAvatar(s);
+      syncMine();
       editingId = null;
       Object.assign(draft, freshDraft());
       $("#create").hidden = true;
       setTimeout(() => turnTo(card), 200);
-      toast("Your story was updated");
+      toast(backendOn ? "Updated, and sent to the team for approval" : "Your story was updated");
       return;
     }
     editingId = null; // the story no longer exists: fall through and add it as new
   }
+  s.status = "pending";
+  s.synced = false;
   state.mine.push(s);
   store.set("mine", state.mine);
+  syncMine();
   const card = makeCard(s, true);
   layout();
   loadAvatar(s);
@@ -1152,7 +1218,7 @@ $("#create-place")?.addEventListener("click", () => {
   if (!state.started) { joinCrowd(card); return; }
   turnTo(card, false);
   flyIn(card);
-  toast("Your story is now on the path");
+  toast(backendOn ? `Your story is in ${pillarOf(s)}, and sent to the team for approval` : `Your story is now in ${pillarOf(s)}`);
 });
 $("#create-save")?.addEventListener("click", () => { if (validDraft()) saveCard(draftStory()); });
 $("#create-share")?.addEventListener("click", () => { if (validDraft()) shareCard(draftStory(), true); });

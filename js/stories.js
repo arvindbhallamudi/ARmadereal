@@ -20,7 +20,9 @@ export const CAMPAIGN = {
   joined: {
     title: "You're on the map.",
     // {people} becomes the number of Capgemini stories, {chapters} the number of chapters
-    body: "Your story now sits on the path with {people} Capgemini people across {chapters} chapters. Step in and meet them.",
+    body: "Your story now sits in {chapter}, on the path with {people} Capgemini people across {chapters} chapters. Step in and meet them.",
+    // used when the backend is connected: stories wait for the team's approval before everyone sees them
+    bodyPending: "Your story sits in {chapter} on your map, and it's on its way to the #MadeRealHere team. Once approved, everyone will see it. Step in and meet the {people} people already there.",
   },
   // Spoken in the 3D space right after a visitor's own card flies onto the path
   welcomeNew: ["There you are. Your story is *on the map*.", "Now meet the people who made it *real here*."],
@@ -45,6 +47,11 @@ export const CAMPAIGN = {
     primary: { label: "Explore careers at Capgemini", url: "https://www.capgemini.com/careers/" },
     secondary: { label: "See more on LinkedIn", url: "https://www.linkedin.com/feed/hashtag/maderealhere/" },
   },
+
+  // Story backend (Supabase). Fill in both values to collect visitors' stories for approval;
+  // leave them null and stories stay on each visitor's device. See backend/README.md.
+  // The "anon public" key is meant to be public: the database rules decide what it can do.
+  backend: { url: null, anonKey: null },
 
   // Optional: where people can send their own story to the campaign team
   // (e.g. a Microsoft Forms link). Leave null to hide the button.

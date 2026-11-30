@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0b1530" />
+  <title>Story admin | #MadeRealHere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/admin.css?v=20261201a" />
+</head>
+<body>
+  <!-- ============ NOT CONNECTED ============ -->
+  <main id="setup" class="center-card" hidden>
+    <div class="panel">
+      <p class="eyebrow">#MadeRealHere · Story admin</p>
+      <h1>Connect the story backend</h1>
+      <p class="muted">This page manages the stories on the shared map. It needs the Supabase project details in
+        <code>js/stories.js</code> (<code>CAMPAIGN.backend</code>). The steps are in <code>backend/README.md</code>.</p>
+    </div>
+  </main>
+
+  <!-- ============ SIGN IN ============ -->
+  <main id="login" class="center-card" hidden>
+    <form id="login-form" class="panel" novalidate>
+      <p class="eyebrow">#MadeRealHere</p>
+      <h1>Story admin</h1>
+      <p class="muted">Sign in to review, approve and edit the stories on the map.</p>
+      <label class="field"><span>Email</span><input id="login-email" type="email" autocomplete="username" required /></label>
+      <label class="field"><span>Password</span><input id="login-password" type="password" autocomplete="current-password" required /></label>
+      <p id="login-error" class="error" role="alert" hidden></p>
+      <button id="login-submit" class="btn btn-primary" type="submit">Sign in</button>
+    </form>
+  </main>
+
+  <!-- ============ CONSOLE ============ -->
+  <div id="app" hidden>
+    <header class="top">
+      <div class="brand"><span class="tag">#MadeRealHere</span><span class="sep" aria-hidden="true"></span><span>Story admin</span></div>
+      <div class="top-right">
+        <a class="btn btn-ghost btn-sm" href="./" target="_blank" rel="noopener">View the map</a>
+        <span id="who" class="who"></span>
+        <button id="sign-out" class="btn btn-ghost btn-sm" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="toolbar">
+        <div class="tabs" role="tablist" aria-label="Filter by status">
+          <button class="tab" role="tab" data-status="pending" aria-selected="true">Waiting <span class="count" data-count="pending">0</span></button>
+          <button class="tab" role="tab" data-status="approved" aria-selected="false">On the map <span class="count" data-count="approved">0</span></button>
+          <button class="tab" role="tab" data-status="rejected" aria-selected="false">Rejected <span class="count" data-count="rejected">0</span></button>
+          <button class="tab" role="tab" data-status="all" aria-selected="false">All <span class="count" data-count="all">0</span></button>
+        </div>
+        <div class="filters">
+          <label class="sr-only" for="f-chapter">Chapter</label>
+          <select id="f-chapter"><option value="">All chapters</option></select>
+          <label class="sr-only" for="f-search">Search</label>
+          <input id="f-search" type="search" placeholder="Search name, role or quote" />
+          <button id="new-story" class="btn btn-primary btn-sm" type="button">+ New story</button>
+        </div>
+      </div>
+      <p id="list-status" class="muted list-status" aria-live="polite"></p>
+      <div id="list" class="list"></div>
+    </main>
+  </div>
+
+  <!-- ============ EDITOR ============ -->
+  <div id="editor" class="modal" role="dialog" aria-modal="true" aria-labelledby="ed-title" hidden>
+    <div class="modal-scrim" data-cancel></div>
+    <form id="ed-form" class="modal-card" novalidate>
+      <div class="modal-head">
+        <h2 id="ed-title">Edit story</h2>
+        <button class="icon-btn" type="button" data-cancel aria-label="Close">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="ed-layout">
+        <div class="ed-side">
+          <canvas id="ed-preview" width="640" height="800" aria-label="Card preview"></canvas>
+          <button id="ed-shuffle" class="btn btn-ghost btn-sm" type="button">Surprise me</button>
+        </div>
+        <div class="ed-fields">
+          <div class="row2">
+            <label class="field"><span>Name</span><input id="ed-name" maxlength="60" required /></label>
+            <label class="field"><span>Role</span><input id="ed-role" maxlength="80" /></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Chapter</span><select id="ed-chapter"></select></label>
+            <label class="field"><span>Status</span>
+              <select id="ed-status">
+                <option value="pending">Waiting for approval</option>
+                <option value="approved">On the map (approved)</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </label>
+          </div>
+          <label class="field"><span>Quote</span>
+            <textarea id="ed-quote" rows="3" maxlength="200" required></textarea>
+            <small>Wrap a word in *stars* to highlight it in blue.</small>
+          </label>
+          <div class="row2">
+            <label class="field"><span>Order within the chapter</span><input id="ed-sort" type="number" step="1" /></label>
+            <div class="field"><span>Card background</span>
+              <div class="colors"><input id="ed-scene0" type="color" aria-label="Background colour, top" /><input id="ed-scene1" type="color" aria-label="Background colour, bottom" /></div>
+            </div>
+          </div>
+
+          <h3 class="ed-section">Portrait</h3>
+          <fieldset class="field"><legend>Skin tone</legend><div id="ed-skin" class="swatches"></div></fieldset>
+          <div class="row2">
+            <label class="field"><span>Hair</span><select id="ed-hair"></select></label>
+            <label class="field"><span>Beard</span><select id="ed-beard"></select></label>
+          </div>
+          <fieldset class="field"><legend>Hair colour</legend><div id="ed-haircolor" class="swatches"></div></fieldset>
+          <div class="row2">
+            <label class="field"><span>Outfit</span><select id="ed-outfit"></select></label>
+            <label class="field"><span>Glasses</span><select id="ed-glasses"></select></label>
+          </div>
+          <fieldset class="field"><legend>Outfit colour</legend><div id="ed-outfitcolor" class="swatches"></div></fieldset>
+          <div class="row2">
+            <label class="field"><span>Earrings</span><select id="ed-earrings"></select></label>
+            <label class="field"><span>Headwear</span><select id="ed-headwear"></select></label>
+          </div>
+          <fieldset class="field" id="ed-headwear-colors" hidden><legend>Headwear colour</legend><div id="ed-headwearcolor" class="swatches"></div></fieldset>
+          <fieldset class="field"><legend>Extras</legend><div id="ed-extras" class="checks"></div></fieldset>
+        </div>
+      </div>
+      <p id="ed-error" class="error" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button id="ed-delete" class="btn btn-ghost btn-danger" type="button">Delete</button>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" type="button" data-cancel>Cancel</button>
+        <button id="ed-save" class="btn btn-primary" type="submit">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="toast" role="status"></div>
+  <script type="module" src="js/admin.js?v=20261201a"></script>
+</body>
+</html>

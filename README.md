@@ -26,6 +26,13 @@ glowing cards placed around them in the room (camera view + motion sensors). No 
 
 In AR mode, the half-circle button in the top bar (Clear / Soft / Focus) sets how much the camera view is tinted and blurred behind the cards.
 
+## Story backend and admin page
+
+Visitors' stories can be collected for approval: they wait until an admin approves them at
+**`admin.html`**, then join the shared map for everyone, in their chapter. Admins can also edit,
+reorder, create, reject and delete stories there. It runs on a free Supabase project;
+the setup steps are in [`backend/README.md`](backend/README.md). Until it's connected, stories stay on each visitor's phone.
+
 ## Works on
 
 - iPhone (Safari 13+) and Android (Chrome), with camera + motion sensors.
@@ -36,6 +43,7 @@ In AR mode, the half-circle button in the top bar (Clear / Soft / Focus) sets ho
 
 Everything editable lives in **`js/stories.js`**:
 
+- `CAMPAIGN.backend`: the Supabase project URL and public key (see backend/README.md).
 - `CAMPAIGN`: landing invite line, "You're on the map" text, welcome lines, prologue lines, finale text and links, logo path, optional `submit` link for user stories.
 - `CHAPTERS`: pillar titles and intro lines, in path order.
 - `STORIES`: one entry per person: name, role, quote (wrap words in `*stars*` to highlight),

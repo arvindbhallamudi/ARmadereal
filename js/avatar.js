@@ -31,11 +31,42 @@ export function mix(a, b, t) {
 
 let uid = 0;
 
+/* Looks can arrive from visitors through the backend, so only known options and
+   real colours are ever drawn (nothing else reaches the SVG markup). */
+const isColor = (c) => typeof c === "string" && /^#[0-9a-f]{3,8}$/i.test(c);
+const oneOf = (v, list) => (list.includes(v) ? v : undefined);
+const HAIRS = ["bald", "buzz", "short", "side-part", "short-up", "short-curly", "pixie", "afro", "bun", "ponytail", "braid",
+  "shoulder-layered", "shoulder-curly", "long-straight", "long-wavy", "long-curly", "locs"];
+const OUTFITS = ["tshirt", "top", "polo", "shirt", "blazer", "hoodie", "turtleneck", "kurta", "saree", "kurta-dupatta", "kurta-vest"];
+export function cleanLook(look) {
+  const l = look && typeof look === "object" ? look : {};
+  const out = {};
+  for (const k of ["skin", "hairColor", "hairTip", "lips"]) if (isColor(l[k])) out[k] = l[k];
+  out.hair = oneOf(l.hair, HAIRS);
+  out.beard = oneOf(l.beard, ["none", "stubble", "mustache", "goatee", "short", "full"]);
+  out.smile = oneOf(l.smile, ["soft", "big"]);
+  for (const k of ["bindi", "noseStud", "necklace", "headphones", "freckles", "lanyard"]) out[k] = l[k] === true;
+  const g = l.glasses;
+  out.glasses = g && oneOf(g.shape, ["round", "square", "cat-eye"]) ? { shape: g.shape, color: isColor(g.color) ? g.color : "#222222" } : null;
+  const e = l.earrings;
+  out.earrings = e && oneOf(e.style, ["stud", "drop", "hoop"]) ? { style: e.style, color: isColor(e.color) ? e.color : "#d4a537" } : null;
+  const h = l.headwear;
+  out.headwear = h && oneOf(h.type, ["turban", "hijab", "cap", "headband"]) ? { type: h.type, color: isColor(h.color) ? h.color : "#0070AD" } : null;
+  const o = l.outfit && typeof l.outfit === "object" ? l.outfit : {};
+  out.outfit = { type: oneOf(o.type, OUTFITS) || "tshirt", color: isColor(o.color) ? o.color : "#0070AD" };
+  if (isColor(o.accent)) out.outfit.accent = o.accent;
+  if (isColor(o.accent2)) out.outfit.accent2 = o.accent2;
+  const pat = oneOf(o.pattern, ["dots", "print", "ditsy"]);
+  if (pat) out.outfit.pattern = pat;
+  for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
+  return out;
+}
+
 export function avatarSVG(look = {}) {
   const L = {
     skin: "#c68a5e", hairColor: "#1b1512", hair: "short", beard: "none",
     smile: "soft", glasses: null, bindi: false, earrings: null, lanyard: false,
-    outfit: { type: "tshirt", color: "#0070AD" }, ...look,
+    outfit: { type: "tshirt", color: "#0070AD" }, ...cleanLook(look),
   };
   const id = "av" + (++uid);
   const skin = L.skin, skinD = mix(skin, "#000000", 0.2), skinDD = mix(skin, "#000000", 0.35);

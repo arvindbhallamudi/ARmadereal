@@ -462,3 +462,8 @@ body.sheet-open #toast { top: var(--pad-top) !important; }
 }
 @media (max-width: 360px) { .crowd-p { scale: .88; } .crowd-p.speaking { scale: 1.06; } }
 @media (prefers-reduced-motion: reduce) { .crowd-p, .crowd-you { animation: none !important; } }
+
+/* your own story: approval state */
+.story-status { display: inline-block; margin: 8px 0 0; padding: 3px 10px; border-radius: 999px; font-size: 12px; letter-spacing: .04em; border: 1px solid rgba(255,200,87,.5); color: #ffc857; }
+.story-status[data-state="approved"] { border-color: rgba(111,227,161,.5); color: #6fe3a1; }
+.crowd { margin-top: 10px; }
