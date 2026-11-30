@@ -47,7 +47,7 @@ async function call(path, { method = "GET", body, token, headers = {}, timeout =
 
 /* ---------- shape of a story row <-> story object ---------- */
 const chapterIds = new Set(CHAPTERS.map((c) => c.id));
-const isColor = (c) => typeof c === "string" && /^#[0-9a-f]{3,8}$/i.test(c);
+const isHexColor = (c) => typeof c === "string" && /^#[0-9a-f]{3,8}$/i.test(c);
 export function rowToStory(r) {
   if (!r || typeof r.id !== "string" || !chapterIds.has(r.chapter)) return null;
   return {
@@ -57,7 +57,7 @@ export function rowToStory(r) {
     role: String(r.role || "").slice(0, 80),
     quote: String(r.quote || "").slice(0, 200),
     look: r.look && typeof r.look === "object" ? r.look : {},
-    scene: Array.isArray(r.scene) && r.scene.length === 2 && r.scene.every(isColor) ? r.scene : ["#0070AD", "#0b1530"],
+    scene: Array.isArray(r.scene) && r.scene.length === 2 && r.scene.every(isHexColor) ? r.scene : ["#0070AD", "#0b1530"],
     sort: Number.isFinite(r.sort) ? r.sort : 0,
     source: r.source || "visitor",
     status: r.status,
