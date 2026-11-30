@@ -9,7 +9,7 @@
 //  What each role may do is enforced by the database itself (see backend/schema.sql),
 //  so the public key in js/stories.js is safe to publish.
 // =====================================================================
-import { CAMPAIGN, CHAPTERS } from "./stories.js?v=20261201a";
+import { CAMPAIGN, CHAPTERS } from "./stories.js?v=20261202a";
 
 const cfg = CAMPAIGN.backend || {};
 export const backendOn = !!(cfg.url && cfg.anonKey);

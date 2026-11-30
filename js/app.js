@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { CAMPAIGN, CHAPTERS, STORIES as BUILTIN_STORIES } from "./stories.js?v=20261201a";
-import { backendOn, fetchApproved, submitStory, updateMyStory, deleteMyStory, newEditKey } from "./backend.js?v=20261201a";
-import { avatarSVG, avatarImage, AVATAR_OPTIONS } from "./avatar.js?v=20261201a";
-import { drawStoryCard, CARD_BASE_W, CARD_BASE_H } from "./card.js?v=20261201a";
+import { CAMPAIGN, CHAPTERS, STORIES as BUILTIN_STORIES } from "./stories.js?v=20261202a";
+import { backendOn, fetchApproved, submitStory, updateMyStory, deleteMyStory, newEditKey } from "./backend.js?v=20261202a";
+import { avatarSVG, avatarImage, AVATAR_OPTIONS } from "./avatar.js?v=20261202a";
+import { drawStoryCard, CARD_BASE_W, CARD_BASE_H } from "./card.js?v=20261202a";
 
 /* =====================================================================
    #MadeRealHere — browser AR experience
@@ -646,7 +646,7 @@ function buildCrowd() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "crowd-p";
-    b.style.cssText = `left:${x}%;top:${y}%;--s:${size}px;--d:${(i * 0.37) % 2.4}s;--i:${i};background:linear-gradient(160deg, ${s.scene[0]}, ${s.scene[1]})`;
+    b.style.cssText = `left:${x}%;top:${y}%;--n:${size};--d:${(i * 0.37) % 2.4}s;--i:${i};background:linear-gradient(160deg, ${s.scene[0]}, ${s.scene[1]})`;
     b.setAttribute("aria-label", `${s.name}: ${s.quote.replace(/\*/g, "")}`);
     b.innerHTML = faceHTML(s.look) + `<span class="crowd-name">${esc(firstName(s.name))}</span>`;
     b.addEventListener("click", () => speak(i, true));

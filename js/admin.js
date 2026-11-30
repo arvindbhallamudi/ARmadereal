@@ -1,8 +1,8 @@
 // #MadeRealHere story admin: sign in, then review, approve, edit, create and delete stories.
-import { CHAPTERS } from "./stories.js?v=20261201a";
-import { avatarSVG, avatarImage, AVATAR_OPTIONS as O } from "./avatar.js?v=20261201a";
-import { drawStoryCard, CARD_BASE_W, CARD_BASE_H } from "./card.js?v=20261201a";
-import { backendOn, signIn, refreshSession, signOut, adminList, adminCreate, adminUpdate, adminDelete } from "./backend.js?v=20261201a";
+import { CHAPTERS } from "./stories.js?v=20261202a";
+import { avatarSVG, avatarImage, AVATAR_OPTIONS as O } from "./avatar.js?v=20261202a";
+import { drawStoryCard, CARD_BASE_W, CARD_BASE_H } from "./card.js?v=20261202a";
+import { backendOn, signIn, refreshSession, signOut, adminList, adminCreate, adminUpdate, adminDelete } from "./backend.js?v=20261202a";
 
 const $ = (s) => document.querySelector(s);
 const chapterTitle = (id) => CHAPTERS.find((c) => c.id === id)?.title || id;

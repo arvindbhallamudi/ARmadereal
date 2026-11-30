@@ -386,8 +386,10 @@ body.sheet-open #toast { top: var(--pad-top) !important; }
 .intro-actions { display: flex; flex-direction: column; gap: 12px; }
 .intro-actions .btn-link { align-self: center; }
 
+/* the landing is always one screen: the crowd takes whatever height is left over */
+#intro .intro-inner { height: 100%; max-height: 940px; }
 .crowd {
-  position: relative; width: 100%; height: clamp(230px, 38dvh, 340px); margin: 4px auto 0;
+  position: relative; width: 100%; flex: 1 1 auto; min-height: 150px; max-height: 360px; margin: 6px auto 0;
 }
 .crowd-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .crowd-lines line { vector-effect: non-scaling-stroke; stroke-linecap: round; }
@@ -395,7 +397,8 @@ body.sheet-open #toast { top: var(--pad-top) !important; }
 .crowd-lines .spoke { stroke: rgba(127,227,255,.75); stroke-width: 1.6; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
 
 .crowd-p, .crowd-you {
-  position: absolute; width: var(--s); height: var(--s); padding: 0; border: 0; border-radius: 50%;
+  --u: 1px; /* one design pixel; scales with the crowd's size where supported */
+  position: absolute; width: calc(var(--n) * var(--u)); height: calc(var(--n) * var(--u)); padding: 0; border: 0; border-radius: 50%;
   transform: translate(-50%, -50%); cursor: pointer; color: var(--ink);
   animation: crowdIn .7s cubic-bezier(.2,1.4,.4,1) backwards, bob 4.6s ease-in-out infinite;
   animation-delay: calc(var(--i, 0) * 70ms + .2s), var(--d, 0s);
@@ -416,13 +419,13 @@ body.sheet-open #toast { top: var(--pad-top) !important; }
 .crowd-p.speaking .crowd-name { opacity: 1; }
 
 .crowd-you {
-  --s: 88px; left: 50%; top: 50%; z-index: 2;
+  --n: 88; left: 50%; top: 50%; z-index: 2;
   border: 2px dashed rgba(18,171,219,.8); background: rgba(18,171,219,.1);
   animation: crowdIn .7s cubic-bezier(.2,1.4,.4,1) .9s backwards, youPulse 2.4s ease-out 1.6s infinite;
 }
 .crowd-you .crowd-name { opacity: 1; color: var(--cap-vibrant); }
 .crowd-you-face { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
-.crowd-you-plus { position: absolute; inset: 0; display: grid; place-items: center; font-size: 40px; font-weight: 300; color: var(--cap-vibrant); line-height: 1; }
+.crowd-you-plus { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--n) * var(--u) * .45); font-weight: 300; color: var(--cap-vibrant); line-height: 1; }
 .crowd-you.is-you { border: 3px solid var(--cap-vibrant); }
 .crowd-you.is-you .crowd-you-plus { display: none; }
 .crowd-you.is-you .crowd-name { color: #04122b; background: var(--cap-vibrant); }
@@ -456,14 +459,48 @@ body.sheet-open #toast { top: var(--pad-top) !important; }
   #intro .intro-inner > * { grid-column: 2; }
   #intro .crowd { grid-column: 1; grid-row: 1 / span 9; height: min(300px, calc(100dvh - 80px)); }
   #intro .crowd-quote { display: none; }
-  .crowd-p { --s: 48px !important; }
-  .crowd-you { --s: 70px; }
+  #intro .intro-inner { height: auto; }
+  #intro .crowd { max-height: none; }
+  #intro .intro-inner { gap: 8px; }
+  #intro .eyebrow, #intro .fineprint { display: none; }
+  #intro .lede, .join-sub { font-size: 14px; line-height: 1.4; }
+  .join-title { font-size: 22px; }
+  #intro .btn { min-height: 42px; }
+  #intro .btn-link { min-height: 32px; }
   #intro .hashtag.row { font-size: 36px; }
 }
-@media (max-width: 360px) { .crowd-p { scale: .88; } .crowd-p.speaking { scale: 1.06; } }
+@supports (width: 1cqh) {
+  .crowd { container-type: size; }
+  .crowd-p, .crowd-you { --u: min(0.3cqh, 0.24cqw, 1.1px); }
+}
+
+/* computers: the phone QR code waits in the bottom-right corner, out of the way */
+#intro .handoff {
+  position: fixed; right: 24px; bottom: 24px; z-index: 2; margin: 0; width: 300px;
+  background: rgba(11,21,48,.85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  animation: fade .6s ease-out 1.2s backwards;
+}
+@media (max-width: 1180px) {
+  #intro .handoff { width: auto; flex-direction: column; gap: 8px; padding: 10px; text-align: center; }
+  #intro .handoff .qr { width: 96px; }
+  #intro .handoff-text span { display: none; }
+  #intro .handoff-text strong { font-size: 12px; max-width: 104px; }
+}
 @media (prefers-reduced-motion: reduce) { .crowd-p, .crowd-you { animation: none !important; } }
 
 /* your own story: approval state */
 .story-status { display: inline-block; margin: 8px 0 0; padding: 3px 10px; border-radius: 999px; font-size: 12px; letter-spacing: .04em; border: 1px solid rgba(255,200,87,.5); color: #ffc857; }
 .story-status[data-state="approved"] { border-color: rgba(111,227,161,.5); color: #6fe3a1; }
 .crowd { margin-top: 10px; }
+
+/* short screens: tighten the landing so it still fits without scrolling */
+@media (max-height: 760px) and (min-width: 600px), (max-height: 700px) {
+  #intro .intro-inner { gap: 9px; }
+  #intro .hashtag.row { font-size: clamp(34px, 9.5vw, 52px); }
+  #intro .lede { font-size: 15px; line-height: 1.4; }
+  #intro .btn { min-height: 46px; }
+  #intro .btn-link { min-height: 36px; }
+  .crowd-quote { font-size: 14px; min-height: 4.1em; }
+  .join-title { font-size: 24px; }
+  .join-sub { font-size: 15px; }
+}
