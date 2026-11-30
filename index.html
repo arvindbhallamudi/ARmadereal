@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261202a" />
+  <link rel="stylesheet" href="css/style.css?v=20261202b" />
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
@@ -26,38 +26,43 @@
 
   <!-- ============ INTRO ============ -->
   <section id="intro" class="screen is-active">
-    <div class="intro-inner">
-      <img class="brand-logo" data-logo alt="Capgemini" hidden />
-      <p class="eyebrow brand-fallback">Capgemini presents</p>
+    <div class="intro-inner landing">
+      <header class="intro-head">
+        <img class="brand-logo" data-logo alt="Capgemini" hidden />
+        <p class="eyebrow brand-fallback">Capgemini presents</p>
+        <h1 class="hashtag row"><span>#Made</span><span>Real</span><span>Here</span></h1>
+        <p class="lede" id="tagline"></p>
+      </header>
 
       <!-- a crowd of the people behind the stories, joined like a map; "You" waits in the middle -->
-      <div id="crowd" class="crowd">
-        <svg class="crowd-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <button id="crowd-you" class="crowd-you" type="button" aria-label="Add your story">
-          <span class="crowd-you-face"></span>
-          <span class="crowd-you-plus" aria-hidden="true">+</span>
-          <span class="crowd-name">You?</span>
-        </button>
-      </div>
-      <p id="crowd-quote" class="crowd-quote" aria-live="polite"></p>
-
-      <h1 class="hashtag row"><span>#Made</span><span>Real</span><span>Here</span></h1>
-      <p class="lede" id="tagline"></p>
-
-      <div id="intro-start" class="intro-actions">
-        <button id="intro-add" class="btn btn-primary">Add your story</button>
-        <button id="intro-skip" class="btn btn-ghost">Skip, explore the stories</button>
-        <button id="intro-chapters" class="btn btn-link" type="button">Preview the six chapters</button>
+      <div class="intro-stage">
+        <div id="crowd" class="crowd">
+          <svg class="crowd-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <button id="crowd-you" class="crowd-you" type="button" aria-label="Add your story">
+            <span class="crowd-you-face"></span>
+            <span class="crowd-you-plus" aria-hidden="true">+</span>
+            <span class="crowd-name">You?</span>
+          </button>
+        </div>
+        <p id="crowd-quote" class="crowd-quote" aria-live="polite"></p>
       </div>
 
-      <!-- shown after "Skip" or once your story has joined the map -->
-      <div id="intro-enter" class="intro-actions" hidden>
-        <h2 id="join-title" class="join-title" hidden></h2>
-        <p id="join-sub" class="join-sub" hidden></p>
-        <button id="start-ar" class="btn btn-primary">Step in with your camera</button>
-        <button id="start-virtual" class="btn btn-ghost">Explore without camera</button>
-        <p class="fineprint" id="ar-note">The camera and motion sensors place the stories around you. Nothing is recorded or uploaded.</p>
-        <button id="intro-back" class="btn btn-link" type="button">Back</button>
+      <div class="intro-cta">
+        <div id="intro-start" class="intro-actions">
+          <button id="intro-add" class="btn btn-primary">Add your story</button>
+          <button id="intro-skip" class="btn btn-ghost">Skip, explore the stories</button>
+          <button id="intro-chapters" class="btn btn-link" type="button">Preview the six chapters</button>
+        </div>
+
+        <!-- shown after "Skip" or once your story has joined the map -->
+        <div id="intro-enter" class="intro-actions" hidden>
+          <h2 id="join-title" class="join-title" hidden></h2>
+          <p id="join-sub" class="join-sub" hidden></p>
+          <button id="start-ar" class="btn btn-primary">Step in with your camera</button>
+          <button id="start-virtual" class="btn btn-ghost">Explore without camera</button>
+          <p class="fineprint" id="ar-note">The camera and motion sensors place the stories around you. Nothing is recorded or uploaded.</p>
+          <button id="intro-back" class="btn btn-link" type="button">Back</button>
+        </div>
       </div>
 
       <div id="handoff" class="handoff" hidden>
@@ -249,6 +254,6 @@
   <div id="toast" role="status"></div>
 
   <script src="vendor/qrcode.js"></script>
-  <script type="module" src="js/app.js?v=20261202a"></script>
+  <script type="module" src="js/app.js?v=20261202b"></script>
 </body>
 </html>

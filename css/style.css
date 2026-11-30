@@ -380,17 +380,11 @@ body.sheet-open #toast { top: var(--pad-top) !important; }
 /* =====================================================================
    Landing: a crowd of storytellers joined like a map, with "You" in the middle
    ===================================================================== */
-#intro .intro-inner { max-width: 440px; gap: 12px; }
 .hashtag.row { flex-direction: row; justify-content: center; font-size: clamp(38px, 11.5vw, 62px); line-height: 1; margin: 2px 0 0; }
 #intro .lede { font-size: 16px; margin: 0 0 4px; text-wrap: balance; }
 .intro-actions { display: flex; flex-direction: column; gap: 12px; }
 .intro-actions .btn-link { align-self: center; }
 
-/* the landing is always one screen: the crowd takes whatever height is left over */
-#intro .intro-inner { height: 100%; max-height: 940px; }
-.crowd {
-  position: relative; width: 100%; flex: 1 1 auto; min-height: 150px; max-height: 360px; margin: 6px auto 0;
-}
 .crowd-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .crowd-lines line { vector-effect: non-scaling-stroke; stroke-linecap: round; }
 .crowd-lines .ring { stroke: rgba(18,171,219,.22); stroke-width: 1.2; stroke-dasharray: 2 5; }
@@ -412,7 +406,7 @@ body.sheet-open #toast { top: var(--pad-top) !important; }
 .crowd-p.speaking { scale: 1.2; z-index: 3; box-shadow: 0 0 0 3px var(--cap-vibrant), 0 0 28px rgba(18,171,219,.65); }
 .crowd-name {
   position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%);
-  font-size: 11px; font-weight: 500; letter-spacing: .04em; white-space: nowrap;
+  font-size: max(11px, calc(var(--u, 1px) * 11.5)); font-weight: 500; letter-spacing: .04em; white-space: nowrap;
   padding: 2px 8px; border-radius: 999px; background: rgba(5,10,26,.7);
   opacity: 0; transition: opacity .3s; pointer-events: none;
 }
@@ -453,25 +447,9 @@ body.sheet-open #toast { top: var(--pad-top) !important; }
 #intro.is-joined .hashtag, #intro.is-joined #tagline { display: none; }
 #intro-enter:not([hidden]) { animation: fade .5s ease-out; }
 
-/* landing on short screens (phones sideways): crowd on the left, words on the right */
-@media (max-height: 500px) and (min-width: 600px) {
-  #intro .intro-inner { max-width: 860px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; align-items: center; }
-  #intro .intro-inner > * { grid-column: 2; }
-  #intro .crowd { grid-column: 1; grid-row: 1 / span 9; height: min(300px, calc(100dvh - 80px)); }
-  #intro .crowd-quote { display: none; }
-  #intro .intro-inner { height: auto; }
-  #intro .crowd { max-height: none; }
-  #intro .intro-inner { gap: 8px; }
-  #intro .eyebrow, #intro .fineprint { display: none; }
-  #intro .lede, .join-sub { font-size: 14px; line-height: 1.4; }
-  .join-title { font-size: 22px; }
-  #intro .btn { min-height: 42px; }
-  #intro .btn-link { min-height: 32px; }
-  #intro .hashtag.row { font-size: 36px; }
-}
 @supports (width: 1cqh) {
   .crowd { container-type: size; }
-  .crowd-p, .crowd-you { --u: min(0.3cqh, 0.24cqw, 1.1px); }
+  .crowd-p, .crowd-you { --u: min(0.3cqh, 0.24cqw, 1.75px); }
 }
 
 /* computers: the phone QR code waits in the bottom-right corner, out of the way */
@@ -491,16 +469,77 @@ body.sheet-open #toast { top: var(--pad-top) !important; }
 /* your own story: approval state */
 .story-status { display: inline-block; margin: 8px 0 0; padding: 3px 10px; border-radius: 999px; font-size: 12px; letter-spacing: .04em; border: 1px solid rgba(255,200,87,.5); color: #ffc857; }
 .story-status[data-state="approved"] { border-color: rgba(111,227,161,.5); color: #6fe3a1; }
-.crowd { margin-top: 10px; }
 
-/* short screens: tighten the landing so it still fits without scrolling */
-@media (max-height: 760px) and (min-width: 600px), (max-height: 700px) {
-  #intro .intro-inner { gap: 9px; }
-  #intro .hashtag.row { font-size: clamp(34px, 9.5vw, 52px); }
-  #intro .lede { font-size: 15px; line-height: 1.4; }
-  #intro .btn { min-height: 46px; }
-  #intro .btn-link { min-height: 36px; }
+
+/* =====================================================================
+   Landing layout. Always one screen.
+   Phones upright: title top left, the crowd big in the middle, buttons at the bottom.
+   Wider screens: title and buttons in a column at the top left, the crowd large in the centre.
+   ===================================================================== */
+#intro .intro-inner.landing {
+  margin: 0; max-width: none; width: 100%; height: 100%; text-align: left;
+  display: grid; gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "head" "stage" "cta";
+}
+.intro-head { grid-area: head; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.intro-head .brand-logo { align-self: flex-start; }
+.intro-stage { grid-area: stage; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.intro-cta { grid-area: cta; display: flex; flex-direction: column; }
+#intro .hashtag.row { justify-content: flex-start; margin: 0; font-size: clamp(36px, 10.5vw, 56px); }
+#intro .lede { margin: 2px 0 0; max-width: 34ch; text-wrap: pretty; }
+.crowd { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; max-width: 640px; margin: 0 auto; }
+.crowd-quote { text-align: center; max-width: 40ch; margin: 0 auto; }
+#intro .intro-actions .btn-link { align-self: center; }
+#intro.is-joined .hashtag { display: flex; }        /* keep the title; only the invite line makes way */
+#intro.is-joined #tagline { display: none; }
+
+/* phones: keep it tight so the crowd gets the room */
+@media (max-width: 599px) {
+  #intro .intro-inner.landing { gap: 10px; }
+  #intro.is-joined .intro-head .eyebrow { display: none; }
   .crowd-quote { font-size: 14px; min-height: 4.1em; }
-  .join-title { font-size: 24px; }
-  .join-sub { font-size: 15px; }
+}
+@media (max-width: 599px) and (max-height: 700px) {
+  #intro .lede { font-size: 14px; line-height: 1.4; }
+  #intro .btn { min-height: 46px; }
+  #intro .btn-link { min-height: 34px; }
+  .join-title { font-size: 22px; }
+  .join-sub { font-size: 14px; }
+  .crowd-quote { min-height: 3em; }
+  .crowd-quote .by { margin-top: 2px; }
+}
+
+/* wider screens (and phones held sideways): a left column at the top, the crowd large in the centre */
+@media (min-width: 900px), (min-width: 600px) and (max-height: 520px) {
+  #intro .intro-inner.landing {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "head stage" "cta stage";
+    column-gap: clamp(24px, 4vw, 64px); row-gap: 22px;
+    padding: clamp(8px, 3vh, 40px) clamp(8px, 2vw, 40px) 0;
+  }
+  .intro-head { gap: 10px; }
+  #intro .hashtag.row { flex-direction: column; font-size: clamp(46px, 5.4vw, 84px); line-height: .95; }
+  #intro .lede { font-size: 17px; }
+  .intro-cta { align-self: start; }
+  .intro-stage { justify-content: center; padding-bottom: 8px; }
+  .crowd { max-width: min(100%, calc((100dvh - 150px) * 1.3)); }
+  .crowd-quote { font-size: 16px; }
+  #intro.has-qr .intro-stage { padding-bottom: 180px; }
+}
+@media (min-width: 600px) and (max-height: 520px) {
+  #intro .intro-inner.landing { grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); row-gap: 12px; padding: 0; }
+  #intro .hashtag.row { flex-direction: row; font-size: 34px; }
+  #intro .eyebrow, #intro .fineprint, .crowd-quote { display: none; }
+  #intro .lede, .join-sub { font-size: 14px; line-height: 1.4; }
+  .join-title { font-size: 22px; }
+  #intro .btn { min-height: 42px; }
+  #intro .btn-link { min-height: 32px; }
+  .crowd { max-width: none; }
+}
+@media (min-width: 900px) and (max-height: 760px) {
+  #intro .hashtag.row { font-size: clamp(42px, 4.6vw, 64px); }
+  #intro .lede { font-size: 16px; }
 }

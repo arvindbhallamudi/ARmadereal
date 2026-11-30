@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { CAMPAIGN, CHAPTERS, STORIES as BUILTIN_STORIES } from "./stories.js?v=20261202a";
-import { backendOn, fetchApproved, submitStory, updateMyStory, deleteMyStory, newEditKey } from "./backend.js?v=20261202a";
-import { avatarSVG, avatarImage, AVATAR_OPTIONS } from "./avatar.js?v=20261202a";
-import { drawStoryCard, CARD_BASE_W, CARD_BASE_H } from "./card.js?v=20261202a";
+import { CAMPAIGN, CHAPTERS, STORIES as BUILTIN_STORIES } from "./stories.js?v=20261202b";
+import { backendOn, fetchApproved, submitStory, updateMyStory, deleteMyStory, newEditKey } from "./backend.js?v=20261202b";
+import { avatarSVG, avatarImage, AVATAR_OPTIONS } from "./avatar.js?v=20261202b";
+import { drawStoryCard, CARD_BASE_W, CARD_BASE_H } from "./card.js?v=20261202b";
 
 /* =====================================================================
    #MadeRealHere — browser AR experience
@@ -1326,6 +1326,7 @@ requestAnimationFrame(frame);
   qr.make();
   box.querySelector(".qr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
   box.hidden = false;
+  $("#intro").classList.add("has-qr"); // the crowd leaves room for it in the corner
 })();
 
 // ?skip jumps straight into the virtual space (testing / kiosk use)
