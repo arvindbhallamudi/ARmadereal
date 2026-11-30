@@ -285,8 +285,11 @@ blockquote { margin: 20px 0 8px; padding: 0; font-size: 26px; line-height: 1.28;
 
 /* create */
 .create-layout { margin-top: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
-@media (min-width: 700px) { .create-layout { grid-template-columns: 300px minmax(0, 1fr); align-items: start; } .create-preview { position: sticky; top: 0; } }
-.create-preview { width: 100%; max-width: 300px; justify-self: center; aspect-ratio: 4 / 5; height: auto; border-radius: 14px; }
+@media (min-width: 700px) { .create-layout { grid-template-columns: 300px minmax(0, 1fr); align-items: start; } .create-side { position: sticky; top: 0; } }
+.create-side { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 300px; justify-self: center; }
+.create-preview { width: 100%; max-width: 300px; aspect-ratio: 4 / 5; height: auto; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
+@media (max-width: 699px) { .create-side { max-width: 240px; } }
+.shuffle { flex: none; gap: 8px; padding: 0 18px; }
 .create-form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .field { display: flex; flex-direction: column; gap: 6px; border: 0; margin: 0; padding: 0; min-width: 0; }
 .field > span, .field legend { font-size: 13px; color: var(--ink-soft); padding: 0; }
@@ -373,3 +376,89 @@ body.sheet-open #toast { top: var(--pad-top) !important; }
   #narration { font-size: 22px; bottom: calc(var(--pad-bottom) + var(--hud-bottom-h) + 16px); }
   .story-avatar { width: 80px; height: 100px; }
 }
+
+/* =====================================================================
+   Landing: a crowd of storytellers joined like a map, with "You" in the middle
+   ===================================================================== */
+#intro .intro-inner { max-width: 440px; gap: 12px; }
+.hashtag.row { flex-direction: row; justify-content: center; font-size: clamp(38px, 11.5vw, 62px); line-height: 1; margin: 2px 0 0; }
+#intro .lede { font-size: 16px; margin: 0 0 4px; text-wrap: balance; }
+.intro-actions { display: flex; flex-direction: column; gap: 12px; }
+.intro-actions .btn-link { align-self: center; }
+
+.crowd {
+  position: relative; width: 100%; height: clamp(230px, 38dvh, 340px); margin: 4px auto 0;
+}
+.crowd-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.crowd-lines line { vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.crowd-lines .ring { stroke: rgba(18,171,219,.22); stroke-width: 1.2; stroke-dasharray: 2 5; }
+.crowd-lines .spoke { stroke: rgba(127,227,255,.75); stroke-width: 1.6; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+
+.crowd-p, .crowd-you {
+  position: absolute; width: var(--s); height: var(--s); padding: 0; border: 0; border-radius: 50%;
+  transform: translate(-50%, -50%); cursor: pointer; color: var(--ink);
+  animation: crowdIn .7s cubic-bezier(.2,1.4,.4,1) backwards, bob 4.6s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 70ms + .2s), var(--d, 0s);
+  transition: scale .35s cubic-bezier(.2,1.4,.4,1), box-shadow .35s;
+  box-shadow: 0 6px 18px rgba(0,0,0,.35);
+}
+.crowd-face { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; border: 2px solid rgba(255,255,255,.22); }
+.crowd-face svg, .crowd-you-face svg { position: absolute; width: 150%; height: auto; left: 50%; top: 50%; transform: translate(-50%, -37%); display: block; }
+@keyframes crowdIn { from { scale: 0; opacity: 0; } }
+@keyframes bob { 50% { translate: 0 -7px; } }
+.crowd-p.speaking { scale: 1.2; z-index: 3; box-shadow: 0 0 0 3px var(--cap-vibrant), 0 0 28px rgba(18,171,219,.65); }
+.crowd-name {
+  position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%);
+  font-size: 11px; font-weight: 500; letter-spacing: .04em; white-space: nowrap;
+  padding: 2px 8px; border-radius: 999px; background: rgba(5,10,26,.7);
+  opacity: 0; transition: opacity .3s; pointer-events: none;
+}
+.crowd-p.speaking .crowd-name { opacity: 1; }
+
+.crowd-you {
+  --s: 88px; left: 50%; top: 50%; z-index: 2;
+  border: 2px dashed rgba(18,171,219,.8); background: rgba(18,171,219,.1);
+  animation: crowdIn .7s cubic-bezier(.2,1.4,.4,1) .9s backwards, youPulse 2.4s ease-out 1.6s infinite;
+}
+.crowd-you .crowd-name { opacity: 1; color: var(--cap-vibrant); }
+.crowd-you-face { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+.crowd-you-plus { position: absolute; inset: 0; display: grid; place-items: center; font-size: 40px; font-weight: 300; color: var(--cap-vibrant); line-height: 1; }
+.crowd-you.is-you { border: 3px solid var(--cap-vibrant); }
+.crowd-you.is-you .crowd-you-plus { display: none; }
+.crowd-you.is-you .crowd-name { color: #04122b; background: var(--cap-vibrant); }
+@keyframes youPulse { 0% { box-shadow: 0 0 0 0 rgba(18,171,219,.55); } 70%, 100% { box-shadow: 0 0 0 22px rgba(18,171,219,0); } }
+
+.crowd-quote {
+  margin: 0; min-height: 4.4em; font-size: 15px; line-height: 1.4; font-weight: 300; color: var(--ink-soft);
+  text-wrap: balance; opacity: 0; transform: translateY(6px); transition: opacity .45s, transform .45s;
+}
+.crowd-quote.show { opacity: 1; transform: none; }
+.crowd-quote .by { display: block; margin-top: 4px; font-size: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-mute); }
+
+/* your story joins: you pop into the middle, lines reach out to everyone, the crowd cheers */
+.crowd.joining .crowd-you { animation: joinPop 1.1s cubic-bezier(.2,1.2,.3,1) both, youPulse 2.4s ease-out 1.2s infinite; }
+.crowd.joining .crowd-lines .spoke { opacity: 1; animation: draw .7s ease-out forwards; animation-delay: calc(.6s + var(--i) * 60ms); }
+.crowd.joining .crowd-lines .ring { stroke: rgba(18,171,219,.45); transition: stroke 1s 1s; }
+.crowd.joining .crowd-face { animation: cheer .5s ease-out both; animation-delay: calc(.8s + var(--i, 0) * 60ms); }
+.crowd.joining .crowd-p { box-shadow: 0 0 0 2px rgba(18,171,219,.7), 0 6px 18px rgba(0,0,0,.35); transition-delay: calc(.8s + var(--i, 0) * 60ms); }
+@keyframes joinPop { 0% { scale: .3; } 40% { scale: 1.55; } 70% { scale: .92; } 100% { scale: 1.1; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes cheer { 40% { transform: translateY(-8px) scale(1.08); } }
+
+.join-title { margin: 0; font-size: 28px; font-weight: 300; line-height: 1.2; }
+.join-sub { margin: 0 0 6px; color: var(--ink-soft); font-size: 16px; line-height: 1.5; text-wrap: balance; }
+#intro.is-joined .hashtag, #intro.is-joined #tagline { display: none; }
+#intro-enter:not([hidden]) { animation: fade .5s ease-out; }
+
+/* landing on short screens (phones sideways): crowd on the left, words on the right */
+@media (max-height: 500px) and (min-width: 600px) {
+  #intro .intro-inner { max-width: 860px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; align-items: center; }
+  #intro .intro-inner > * { grid-column: 2; }
+  #intro .crowd { grid-column: 1; grid-row: 1 / span 9; height: min(300px, calc(100dvh - 80px)); }
+  #intro .crowd-quote { display: none; }
+  .crowd-p { --s: 48px !important; }
+  .crowd-you { --s: 70px; }
+  #intro .hashtag.row { font-size: 36px; }
+}
+@media (max-width: 360px) { .crowd-p { scale: .88; } .crowd-p.speaking { scale: 1.06; } }
+@media (prefers-reduced-motion: reduce) { .crowd-p, .crowd-you { animation: none !important; } }

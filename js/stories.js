@@ -15,6 +15,15 @@ export const CAMPAIGN = {
   hashtag: "#MadeRealHere",
   brand: "Capgemini",
   tagline: "Real people. Real stories. Made real here.",
+  // Landing page: invite visitors to add their own story first
+  invite: "What did you make *real* here? Add your story to the map, then meet the people who made it real.",
+  joined: {
+    title: "You're on the map.",
+    // {people} becomes the number of Capgemini stories, {chapters} the number of chapters
+    body: "Your story now sits on the path with {people} Capgemini people across {chapters} chapters. Step in and meet them.",
+  },
+  // Spoken in the 3D space right after a visitor's own card flies onto the path
+  welcomeNew: ["There you are. Your story is *on the map*.", "Now meet the people who made it *real here*."],
 
   // Public address of the experience. QR codes point here.
   liveUrl: "https://arvindbhallamudi.github.io/ARmadereal/",

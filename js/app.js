@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { CAMPAIGN, CHAPTERS, STORIES } from "./stories.js?v=20261124a";
-import { avatarSVG, avatarImage, AVATAR_OPTIONS } from "./avatar.js?v=20261124a";
-import { drawStoryCard, CARD_BASE_W, CARD_BASE_H } from "./card.js?v=20261124a";
+import { CAMPAIGN, CHAPTERS, STORIES } from "./stories.js?v=20261130a";
+import { avatarSVG, avatarImage, AVATAR_OPTIONS } from "./avatar.js?v=20261130a";
+import { drawStoryCard, CARD_BASE_W, CARD_BASE_H } from "./card.js?v=20261130a";
 
 /* =====================================================================
    #MadeRealHere — browser AR experience
@@ -54,7 +54,7 @@ const plain = (t) => t.replace(/\*/g, "");
 const firstName = (n) => n.split(/\s+/)[0];
 
 /* ---------------- static copy ---------------- */
-$("#tagline").textContent = CAMPAIGN.tagline;
+rich($("#tagline"), CAMPAIGN.invite || CAMPAIGN.tagline);
 rich($("#finale-title"), CAMPAIGN.finale.title);
 setLink($("#finale-primary"), CAMPAIGN.finale.primary);
 setLink($("#finale-secondary"), CAMPAIGN.finale.secondary);
@@ -421,6 +421,13 @@ const fwd = new THREE.Vector3();
 function cameraYaw() { camera.getWorldDirection(fwd); return Math.atan2(-fwd.x, -fwd.z); }
 const wrapAngle = (a) => ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
 
+/* A newly added card starts right in front of the viewer and glides out onto the path. */
+function flyIn(card) {
+  card.reveal = 1;
+  card.revealing = false;
+  card.fly = { t: 0 };
+}
+
 function turnTo(card, animate = true) {
   if (!card) return;
   if (state.gyro) {
@@ -532,6 +539,9 @@ async function showChapter(ci) {
 async function begin(mode) {
   state.mode = mode;
   state.started = true;
+  stopCrowd();
+  const fresh = state.justJoined; // a story the visitor added on the landing page
+  state.justJoined = null;
   $("#intro").classList.remove("is-active");
   $("#hud").hidden = false;
   updateProgress();
@@ -545,10 +555,22 @@ async function begin(mode) {
   cards.filter((c) => c.mine).forEach((c) => { c.mesh.visible = c.glow.visible = true; c.revealing = true; });
 
   const deep = deepLinkStory();
-  if (resumeTo > 0 || state.seen.size) {
+  const returning = resumeTo > 0 || state.seen.size;
+  if (returning) {
     for (let i = 0; i < resumeTo; i++) revealChapter(i, false);
     updatePathTarget();
     path.frac = path.target;
+  }
+  if (fresh) {
+    // your card appears right in front of you, then flies out to its place on the path
+    turnTo(fresh, false);
+    flyIn(fresh);
+    const [a, b] = CAMPAIGN.welcomeNew || [];
+    if (a) await say(a, 2800);
+    turnTo(cards[0]);
+    if (b) await say(b, 2400);
+    await showChapter(resumeTo);
+  } else if (returning) {
     await say("Welcome back. Your collection is *waiting*.", 2200);
     await showChapter(resumeTo);
   } else if (!deep) {
@@ -566,6 +588,7 @@ if (!IS_PHONE) {
   // a laptop webcam faces the viewer, so AR makes no sense there: go straight to the virtual space
   $("#start-virtual").hidden = true;
   $("#ar-note").hidden = true;
+  $("#start-ar").textContent = "Step into the stories";
 }
 $("#start-ar")?.addEventListener("click", async (e) => {
   if (!IS_PHONE) { startOrientation(); begin("virtual"); return; }
@@ -577,6 +600,122 @@ $("#start-ar")?.addEventListener("click", async (e) => {
   begin(camOk ? "ar" : "virtual");
 });
 $("#start-virtual")?.addEventListener("click", async () => { await startOrientation(); begin("virtual"); });
+
+/* ---------------- landing: the crowd of storytellers ---------------- */
+const crowdEl = $("#crowd"), youEl = $("#crowd-you");
+const crowd = { people: [], speaking: -1, timer: null, lines: [] };
+function faceHTML(look) { return `<span class="crowd-face">${avatarSVG(look)}</span>`; }
+
+function buildCrowd() {
+  if (!crowdEl) return;
+  const n = STORIES.length;
+  const svg = crowdEl.querySelector(".crowd-lines");
+  const pts = [];
+  STORIES.forEach((s, i) => {
+    // around an ellipse, alternating near and far, so it reads as a loose constellation
+    const a = (-90 + (i + 0.5) * (360 / n) + ((i * 37) % 11) - 5) * DEG;
+    const r = i % 2 ? 0.74 : 1;
+    const x = 50 + Math.cos(a) * 41 * r, y = 50 + Math.sin(a) * 40 * r;
+    const size = [64, 54, 70, 58, 62, 52, 68, 56, 60, 66][i % 10];
+    pts.push([x, y]);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "crowd-p";
+    b.style.cssText = `left:${x}%;top:${y}%;--s:${size}px;--d:${(i * 0.37) % 2.4}s;--i:${i};background:linear-gradient(160deg, ${s.scene[0]}, ${s.scene[1]})`;
+    b.setAttribute("aria-label", `${s.name}: ${s.quote.replace(/\*/g, "")}`);
+    b.innerHTML = faceHTML(s.look) + `<span class="crowd-name">${firstName(s.name)}</span>`;
+    b.addEventListener("click", () => speak(i, true));
+    crowdEl.appendChild(b);
+    crowd.people.push(b);
+  });
+  // faint map lines: a ring through everyone, and a spoke from each person to the centre ("you")
+  const ring = pts.map((p, i) => [p, pts[(i + 1) % n]]);
+  const spokes = pts.map((p) => [p, [50, 50]]);
+  svg.innerHTML = [...ring.map(([p, q]) => `<line class="ring" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`),
+    ...spokes.map(([p, q], i) => `<line class="spoke" style="--i:${i}" x1="${q[0]}" y1="${q[1]}" x2="${p[0]}" y2="${p[1]}" pathLength="1"/>`)].join("");
+  refreshYou();
+  speak(0);
+  crowd.timer = setInterval(() => speak((crowd.speaking + 1) % n), 3400);
+}
+function speak(i, byTap = false) {
+  if (crowdEl.classList.contains("joining")) return;
+  crowd.people.forEach((b, k) => b.classList.toggle("speaking", k === i));
+  crowd.speaking = i;
+  const s = STORIES[i];
+  const q = $("#crowd-quote");
+  q.classList.remove("show");
+  void q.offsetWidth;
+  quoteBy(q, s);
+  q.classList.add("show");
+  if (byTap) { clearInterval(crowd.timer); crowd.timer = setInterval(() => speak((crowd.speaking + 1) % STORIES.length), 3400); }
+}
+function quoteBy(el, s) {
+  rich(el, s.quote);
+  const by = document.createElement("span");
+  by.className = "by";
+  by.textContent = s.name;
+  el.append(" ", by);
+}
+function stopCrowd() { clearInterval(crowd.timer); crowd.timer = null; }
+function refreshYou() {
+  const mine = state.mine[state.mine.length - 1];
+  youEl.classList.toggle("is-you", !!mine);
+  youEl.querySelector(".crowd-you-face").innerHTML = mine ? avatarSVG(mine.look) : "";
+  youEl.querySelector(".crowd-name").textContent = mine ? "You" : "You?";
+  youEl.style.background = mine ? `linear-gradient(160deg, ${mine.scene[0]}, ${mine.scene[1]})` : "";
+  youEl.setAttribute("aria-label", mine ? "Your story" : "Add your story");
+  // returning visitors with a story: continuing is the main action
+  const back = !!mine || state.seen.size > 0;
+  $("#intro-add").textContent = mine ? "Add another story" : "Add your story";
+  $("#intro-skip").textContent = back ? "Continue the journey" : "Skip, explore the stories";
+  $("#intro-skip").className = "btn " + (back ? "btn-primary" : "btn-ghost");
+  $("#intro-add").className = "btn " + (back ? "btn-ghost" : "btn-primary");
+  $("#intro-start").prepend(back ? $("#intro-skip") : $("#intro-add"));
+}
+
+function showEnter(joined) {
+  $("#intro-start").hidden = true;
+  $("#intro-enter").hidden = false;
+  $("#join-title").hidden = $("#join-sub").hidden = !joined;
+  $("#intro-back").hidden = !!joined;
+  $("#intro").classList.toggle("is-entering", true);
+  (IS_PHONE ? $("#start-ar") : $("#start-ar")).focus({ preventScroll: true });
+}
+$("#intro-add")?.addEventListener("click", () => openCreate());
+youEl?.addEventListener("click", () => openCreate());
+$("#intro-skip")?.addEventListener("click", () => {
+  if (!IS_PHONE) { begin("virtual"); return; } // nothing to choose on a computer
+  showEnter(false);
+});
+$("#intro-back")?.addEventListener("click", () => {
+  $("#intro-enter").hidden = true;
+  $("#intro-start").hidden = false;
+  $("#intro").classList.remove("is-entering");
+});
+
+/* Your story joins the crowd: your face pops into the middle and the map lines draw out to everyone. */
+async function joinCrowd(card) {
+  state.justJoined = card;
+  $("#intro-start").hidden = true;
+  const s = card.story;
+  stopCrowd();
+  refreshYou();
+  crowd.people.forEach((b) => b.classList.remove("speaking"));
+  const intro = $("#intro");
+  intro.scrollTo?.({ top: 0, behavior: "smooth" });
+  crowdEl.classList.remove("joining");
+  void crowdEl.offsetWidth;
+  crowdEl.classList.add("joining");
+  intro.classList.add("is-joined");
+  const q = $("#crowd-quote");
+  quoteBy(q, s);
+  q.classList.add("show");
+  $("#join-title").textContent = CAMPAIGN.joined.title;
+  $("#join-sub").textContent = CAMPAIGN.joined.body.replace("{people}", STORIES.length).replace("{chapters}", CHAPTERS.length);
+  await sleep(reduceMotion ? 200 : 1900);
+  showEnter(true);
+}
+buildCrowd();
 
 /* ---------------- story sheet ---------------- */
 let openCard = null, lastFocus = null;
@@ -923,7 +1062,11 @@ function openCreate(story) {
   }
   fillForm();
   $("#create-title").textContent = editing ? "Edit your story" : "Add your story";
-  $("#create-place").textContent = editing ? "Save changes" : "Place it on my path";
+  const onboarding = !state.started && !editing;
+  $("#create-place").textContent = editing ? "Save changes" : onboarding ? "Add me to the map" : "Place it on my path";
+  $("#create-sub").textContent = onboarding
+    ? "Make your #MadeRealHere card, then watch it join the map of stories. It stays on this device."
+    : "Make your own #MadeRealHere card. It stays on this device. Share it to bring it to the campaign.";
   $("#story").hidden = true;
   $("#collection").hidden = true;
   $("#finale").classList.remove("is-active");
@@ -939,6 +1082,35 @@ $("#story-edit")?.addEventListener("click", () => {
   openCreate(card.story);
 });
 $("#create-form")?.addEventListener("submit", (e) => e.preventDefault());
+
+/* "Surprise me": a random, good-looking combination to start from */
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const chance = (p) => Math.random() < p;
+$("#create-shuffle")?.addEventListener("click", () => {
+  const O = AVATAR_OPTIONS;
+  const hair = pick(O.hair)[0];
+  const longish = /long|shoulder|bun|ponytail|braid|pixie|locs/.test(hair);
+  const outfit = pick(O.outfit)[0];
+  const look = {
+    skin: pick(O.skin),
+    hair,
+    hairColor: chance(0.8) ? pick(O.hairColor.slice(0, 4)) : pick(O.hairColor),
+    beard: !longish && chance(0.45) ? pick(O.beard.slice(1))[0] : "none",
+    glasses: chance(0.3) ? { color: pick(["#1b1b1b", "#7a4a2a", "#c4232b", "#2f6fb0"]), shape: pick(O.glasses.slice(1))[0] } : null,
+    earrings: chance(longish ? 0.5 : 0.12) ? { color: "#d4a537", style: pick(O.earrings.slice(1))[0] } : null,
+    headwear: chance(0.12) ? { type: pick(O.headwear.slice(1))[0], color: pick(O.headwearColor) } : null,
+    outfit: { type: outfit, color: pick(O.outfitColor) },
+    smile: chance(0.5) ? "big" : "soft",
+  };
+  if (outfit === "saree") Object.assign(look.outfit, { accent: "#6b1f2e", accent2: "#c9a24a" });
+  if (outfit === "kurta-dupatta") Object.assign(look.outfit, { accent: "#147c8a", accent2: "#c9a24a" });
+  if (outfit === "blazer") Object.assign(look.outfit, { accent: "#f4f4f4" });
+  if (outfit === "kurta") Object.assign(look.outfit, { accent2: "#c9a24a" });
+  O.extras.forEach(([k]) => { look[k] = chance(k === "lanyard" ? 0.3 : 0.1); });
+  draft.look = look;
+  fillForm();
+  renderPreview();
+});
 
 function validDraft() {
   const missing = [];
@@ -976,10 +1148,10 @@ $("#create-place")?.addEventListener("click", () => {
   loadAvatar(s);
   drawCard(card);
   $("#create").hidden = true;
-  if (!state.started) { begin("virtual"); }
   card.mesh.visible = card.glow.visible = true;
-  card.revealing = true;
-  setTimeout(() => turnTo(card), 300);
+  if (!state.started) { joinCrowd(card); return; }
+  turnTo(card, false);
+  flyIn(card);
   toast("Your story is now on the path");
 });
 $("#create-save")?.addEventListener("click", () => { if (validDraft()) saveCard(draftStory()); });
@@ -1035,8 +1207,17 @@ function frame() {
       const pulse = isNext && !reduceMotion ? 1 + Math.sin(t * 3) * 0.025 : 1;
       c.mesh.scale.setScalar(Math.max(0.0001, e * pulse));
       c.mesh.position.y = c.baseY + (reduceMotion ? 0 : Math.sin(t * 0.9 + c.phase) * 0.04);
+      if (c.fly) {
+        // hold close to the viewer for a beat, then glide out to the card's place on the path
+        c.fly.t += dt / (reduceMotion ? 0.6 : 2.6);
+        const u = THREE.MathUtils.clamp((c.fly.t - 0.32) / 0.68, 0, 1), k = u * u * (3 - 2 * u);
+        const r = THREE.MathUtils.lerp(2.9, RADIUS, k);
+        c.mesh.position.x = -Math.sin(c.yaw) * r; c.mesh.position.z = -Math.cos(c.yaw) * r;
+        c.glow.position.set(c.mesh.position.x * 1.05, 0, c.mesh.position.z * 1.05);
+        if (c.fly.t >= 1) { c.fly = null; c.glow.position.set(-Math.sin(c.yaw) * RADIUS * 1.05, 0, -Math.cos(c.yaw) * RADIUS * 1.05); }
+      }
       c.glow.position.y = c.mesh.position.y;
-      c.glow.material.opacity = e * (seen ? 0.22 : isNext ? 0.75 + Math.sin(t * 3) * 0.2 : 0.5);
+      c.glow.material.opacity = c.fly ? 0.9 : e * (seen ? 0.22 : isNext ? 0.75 + Math.sin(t * 3) * 0.2 : 0.5);
       c.node.visible = false;
     } else {
       // undiscovered stops on the map: small beacons along the dim path

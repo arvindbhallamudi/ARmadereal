@@ -175,16 +175,23 @@ export function avatarSVG(look = {}) {
   if (!covered && L.hair === "long-wavy") front.push(`<path d="M126 220 C104 290 112 340 100 400 C92 440 112 470 128 486 C148 450 140 420 150 380 C160 330 146 280 140 236 Z" fill="${hairFill}"/>`);
   if (!covered && L.hair === "long-straight") front.push(`<path d="M272 226 C286 300 292 400 292 500 L262 500 C264 400 262 300 256 236 Z" fill="${hairFill}"/>`);
 
+  // soft light from the upper left across the clothes, so the bust has some volume
+  defs.push(`<linearGradient id="${id}bs" x1="0" y1="0" x2="1" y2="0.35"><stop offset="0" stop-color="#ffffff" stop-opacity=".14"/><stop offset=".45" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".22"/></linearGradient>`);
+  body.push(`<path d="M18 500 C24 404 98 356 165 344 Q200 372 235 344 C302 356 376 404 382 500 Z" fill="url(#${id}bs)"/>`);
+  body.push(`<ellipse cx="200" cy="350" rx="44" ry="9" fill="#000000" opacity=".14"/>`);
+
   // ---------- head ----------
   const ears = hw && hw.type === "hijab" ? "" : `<ellipse cx="124" cy="210" rx="15" ry="22" fill="${skin}"/><ellipse cx="276" cy="210" rx="15" ry="22" fill="${skin}"/><ellipse cx="125" cy="212" rx="7" ry="11" fill="${skinD}" opacity=".5"/><ellipse cx="275" cy="212" rx="7" ry="11" fill="${skinD}" opacity=".5"/>`;
-  const head = `<path d="M124 188 C124 124 158 106 200 106 C242 106 276 124 276 188 C276 252 248 300 200 302 C152 300 124 252 124 188 Z" fill="${skin}"/>`;
+  const headPath = "M124 188 C124 124 158 106 200 106 C242 106 276 124 276 188 C276 252 248 300 200 302 C152 300 124 252 124 188 Z";
+  defs.push(`<radialGradient id="${id}fs" cx=".36" cy=".32" r=".78"><stop offset="0" stop-color="#ffffff" stop-opacity=".2"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/><stop offset=".85" stop-color="#000000" stop-opacity=".06"/><stop offset="1" stop-color="#000000" stop-opacity=".18"/></radialGradient>`);
+  const head = `<path d="${headPath}" fill="${skin}"/><path d="${headPath}" fill="url(#${id}fs)"/>`;
 
   // ---------- face ----------
   const happy = L.smile === "big";
   face.push(`<circle cx="160" cy="244" r="13" fill="#ff7a70" opacity=".16"/><circle cx="240" cy="244" r="13" fill="#ff7a70" opacity=".16"/>`);
   if (L.freckles) [[150, 236], [160, 230], [168, 240], [232, 240], [240, 230], [250, 236]].forEach(([x, y]) => face.push(`<circle cx="${x}" cy="${y}" r="2.2" fill="${skinDD}" opacity=".55"/>`));
   if (happy) face.push(`<path d="M161 210 Q172 200 183 210 M217 210 Q228 200 239 210" stroke="#2a1d17" stroke-width="5" fill="none" stroke-linecap="round"/>`);
-  else face.push(`<ellipse cx="172" cy="210" rx="6.5" ry="7.5" fill="#2a1d17"/><ellipse cx="228" cy="210" rx="6.5" ry="7.5" fill="#2a1d17"/><circle cx="174" cy="207" r="2" fill="#ffffff"/><circle cx="230" cy="207" r="2" fill="#ffffff"/>`);
+  else face.push(`<ellipse cx="172" cy="210" rx="7" ry="8.2" fill="#2a1d17"/><ellipse cx="228" cy="210" rx="7" ry="8.2" fill="#2a1d17"/><circle cx="174.5" cy="206.5" r="2.4" fill="#ffffff"/><circle cx="230.5" cy="206.5" r="2.4" fill="#ffffff"/><circle cx="169.5" cy="213" r="1.1" fill="#ffffff" opacity=".7"/><circle cx="225.5" cy="213" r="1.1" fill="#ffffff" opacity=".7"/>`);
   face.push(`<path d="M156 189 Q172 180 188 186 M212 186 Q228 180 244 189" stroke="${hc}" stroke-width="5.5" fill="none" stroke-linecap="round"/>`);
   face.push(`<path d="M201 216 Q193 240 199 244 Q206 247 212 242" stroke="${skinDD}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>`);
 
@@ -252,6 +259,12 @@ export function avatarSVG(look = {}) {
       front.push(partCap);
       if (L.hair === "long-curly") [[128, 140], [272, 140], [116, 180], [284, 180]].forEach(([x, y]) => front.push(`<circle cx="${x}" cy="${y}" r="18" fill="${hairFill}"/>`));
       if (L.hair === "shoulder-curly") [[134, 130], [266, 130], [120, 166], [280, 166]].forEach(([x, y]) => front.push(`<circle cx="${x}" cy="${y}" r="18" fill="${hairFill}"/>`));
+  }
+
+  // a soft shine on the hair
+  if (!covered && !/^(bald|buzz)$/.test(L.hair) && !(hw && hw.type === "cap")) {
+    const shine = L.hair === "afro" ? "M136 92 Q180 54 238 62" : L.hair === "short-up" ? "M150 104 Q186 80 232 86" : "M148 128 Q178 106 222 108";
+    front.push(`<path d="${shine}" stroke="${mix(hc, "#ffffff", 0.45)}" stroke-width="7" fill="none" stroke-linecap="round" opacity=".32"/>`);
   }
 
   // ---------- headwear ----------

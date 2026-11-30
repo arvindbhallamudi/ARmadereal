@@ -6,8 +6,12 @@ glowing cards placed around them in the room (camera view + motion sensors). No 
 
 ## The journey
 
-1. **Intro**: `#MadeRealHere`, start with camera (AR) or without (virtual space).
-2. **Prologue**: three short lines over the camera view.
+1. **Landing**: the ten storytellers float as a crowd of illustrated faces joined like a map, each taking a turn
+   to "speak" their quote. A pulsing **+ You?** bubble sits in the middle.
+2. **Add your story first**: visitors build their card (name, role, pillar, quote, illustrated look, or *Surprise me*).
+   Their face pops into the middle of the crowd and lines reach out to everyone: *You're on the map.*
+   Then they step in with the camera (AR) or without it. Their card appears right in front of them and glides
+   out onto the path before the chapters begin. **Skip, explore the stories** goes straight in.
 3. **Path of light**: ten story cards sit on a glowing path that winds around the viewer.
    Chapters follow the campaign pillars: Culture → Growth → Pride → Innovation → Purpose → Impact.
    Undiscovered stops show as small beacons; the path lights up as each chapter unlocks.
@@ -32,7 +36,7 @@ In AR mode, the half-circle button in the top bar (Clear / Soft / Focus) sets ho
 
 Everything editable lives in **`js/stories.js`**:
 
-- `CAMPAIGN`: prologue lines, finale text and links, logo path, optional `submit` link for user stories.
+- `CAMPAIGN`: landing invite line, "You're on the map" text, welcome lines, prologue lines, finale text and links, logo path, optional `submit` link for user stories.
 - `CHAPTERS`: pillar titles and intro lines, in path order.
 - `STORIES`: one entry per person: name, role, quote (wrap words in `*stars*` to highlight),
   `scene` (two background colours), and `look` (portrait traits, options listed in `js/avatar.js`).
